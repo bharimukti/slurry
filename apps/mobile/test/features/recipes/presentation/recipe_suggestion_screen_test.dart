@@ -106,6 +106,10 @@ void main() {
     expect(find.text('Beans'), findsOneWidget);
     expect(find.text('Journal'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
+    final appTheme = tester
+        .widget<MaterialApp>(find.byType(MaterialApp))
+        .theme!;
+    expect(appTheme.navigationBarTheme.indicatorColor, Colors.transparent);
     semantics.dispose();
   });
 

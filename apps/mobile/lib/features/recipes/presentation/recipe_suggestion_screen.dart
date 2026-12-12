@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../widgets/slurry_wordmark.dart';
 import '../domain/recipe_suggestion.dart';
 
 class RecipeSuggestionScreen extends StatefulWidget {
@@ -21,7 +22,7 @@ class _RecipeSuggestionScreenState extends State<RecipeSuggestionScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Slurry'),
+        title: const SlurryWordmark(),
         backgroundColor: Colors.transparent,
       ),
       body: SafeArea(

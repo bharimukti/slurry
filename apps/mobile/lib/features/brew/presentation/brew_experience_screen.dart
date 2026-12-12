@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../recipes/domain/recipe_suggestion.dart';
+import '../../../widgets/slurry_top_bar.dart';
 import '../domain/brew_flow.dart';
 
 class BrewExperienceScreen extends StatefulWidget {
@@ -154,66 +157,129 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: _isWorkflow
-            ? IconButton(
-                tooltip: 'Back',
-                onPressed: _back,
-                icon: const Icon(Icons.arrow_back),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        appBar: _isWorkflow
+            ? AppBar(
+                leading: IconButton(
+                  tooltip: 'Back',
+                  onPressed: _back,
+                  icon: const Icon(Icons.arrow_back),
+                ),
+                title: Text(_workflowTitle),
+                centerTitle: false,
+                backgroundColor: Colors.transparent,
               )
             : null,
-        title: Text(
-          _isWorkflow ? _workflowTitle : 'slurry',
-          style: TextStyle(
-            fontFamily: _isWorkflow ? null : 'Georgia',
-            fontSize: _isWorkflow ? null : 23,
-            fontWeight: FontWeight.w600,
-            letterSpacing: _isWorkflow ? 0 : 1.2,
-          ),
+        body: SafeArea(
+          child: _isWorkflow
+              ? _buildPage()
+              : Column(
+                  children: [
+                    SlurryTopBar(
+                      contextLabel: _topBarContext,
+                      onNotifications: _showNotifications,
+                      onBack: _flow.page == BrewPage.journal
+                          ? () => _go(BrewPage.home)
+                          : null,
+                      onMore: _flow.page == BrewPage.journal
+                          ? _showJournalOptions
+                          : null,
+                    ),
+                    Expanded(child: _buildPage()),
+                  ],
+                ),
         ),
-        centerTitle: false,
-        backgroundColor: Colors.transparent,
-      ),
-      body: SafeArea(child: _buildPage()),
-      bottomNavigationBar: _isWorkflow
-          ? null
-          : NavigationBar(
-              selectedIndex: _navigationIndex,
-              onDestinationSelected: (index) {
-                _go(
-                  switch (index) {
-                    0 => BrewPage.home,
-                    1 => BrewPage.beans,
-                    2 => BrewPage.journal,
-                    _ => BrewPage.settings,
+        bottomNavigationBar: _isWorkflow
+            ? null
+            : Container(
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFFEFA),
+                  border: Border(top: BorderSide(color: Color(0xFFE3DED3))),
+                ),
+                child: NavigationBar(
+                  backgroundColor: const Color(0xFFFFFEFA),
+                  selectedIndex: _navigationIndex,
+                  onDestinationSelected: (index) {
+                    _go(switch (index) {
+                      0 => BrewPage.home,
+                      1 => BrewPage.beans,
+                      2 => BrewPage.journal,
+                      _ => BrewPage.settings,
+                    });
                   },
-                );
-              },
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
-                  label: 'Home',
+                  destinations: [
+                    NavigationDestination(
+                      icon: _navigationIcon('house', const Color(0xFF777268)),
+                      selectedIcon: _navigationIcon(
+                        'house',
+                        const Color(0xFF526B57),
+                      ),
+                      label: 'Home',
+                    ),
+                    NavigationDestination(
+                      icon: _navigationIcon('bean', const Color(0xFF777268)),
+                      selectedIcon: _navigationIcon(
+                        'bean',
+                        const Color(0xFF526B57),
+                      ),
+                      label: 'Beans',
+                    ),
+                    NavigationDestination(
+                      icon: _navigationIcon(
+                        'book-open',
+                        const Color(0xFF777268),
+                      ),
+                      selectedIcon: _navigationIcon(
+                        'book-open',
+                        const Color(0xFF526B57),
+                      ),
+                      label: 'Journal',
+                    ),
+                    NavigationDestination(
+                      icon: _navigationIcon(
+                        'sliders-horizontal',
+                        const Color(0xFF777268),
+                      ),
+                      selectedIcon: _navigationIcon(
+                        'sliders-horizontal',
+                        const Color(0xFF526B57),
+                      ),
+                      label: 'Settings',
+                    ),
+                  ],
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.coffee_outlined),
-                  selectedIcon: Icon(Icons.coffee),
-                  label: 'Beans',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.menu_book_outlined),
-                  selectedIcon: Icon(Icons.menu_book),
-                  label: 'Journal',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.tune),
-                  label: 'Settings',
-                ),
-              ],
-            ),
+              ),
+      ),
     );
   }
+
+  String get _topBarContext => switch (_flow.page) {
+    BrewPage.home => 'Saturday, 24 October',
+    BrewPage.beans => 'Your coffee shelf',
+    BrewPage.settings => 'Make it yours',
+    BrewPage.journal => 'Brew journal',
+    _ => _workflowTitle,
+  };
+
+  void _showNotifications() {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('You’re all caught up.')));
+  }
+
+  void _showJournalOptions() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Your journal is up to date.')),
+    );
+  }
+
+  Widget _navigationIcon(String name, Color color) => SvgPicture.asset(
+    'assets/icons/$name.svg',
+    width: 21,
+    height: 21,
+    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+  );
 
   int get _navigationIndex => switch (_flow.page) {
     BrewPage.beans => 1,
@@ -228,7 +294,7 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
     BrewPage.timer => 'Brew along',
     BrewPage.reflection => 'A moment to reflect',
     BrewPage.saved => 'Saved to journal',
-    _ => 'slurry',
+    _ => 'slurry.',
   };
 
   Widget _buildPage() => switch (_flow.page) {
@@ -248,24 +314,295 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
     children: children,
   );
 
-  Widget _homePage() => _page([
-    Text('A slower morning,', style: _displayStyle(context, 31)),
-    Text('one cup at a time.', style: _displayStyle(context, 31)),
-    const SizedBox(height: 8),
-    const Text('A little space for better coffee.'),
-    const SizedBox(height: 24),
-    _beanCard(),
-    const SizedBox(height: 18),
-    _primaryButton(
-      label: 'Brew with this bean',
-      onPressed: _beginFreshBrew,
-      icon: Icons.water_drop_outlined,
+  Widget _homePage() => ListView(
+    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+    children: [
+      const Text(
+        'GOOD MORNING, ALEX',
+        style: TextStyle(
+          fontSize: 11,
+          height: 1.3,
+          letterSpacing: 1.1,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF777268),
+        ),
+      ),
+      const SizedBox(height: 7),
+      Text(
+        'Make room for\na good cup.',
+        style: _displayStyle(context, 34).copyWith(height: 1.08),
+      ),
+      const SizedBox(height: 7),
+      const Text(
+        'One coffee. A little curiosity.',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 14, height: 1.4, color: Color(0xFF777268)),
+      ),
+      const SizedBox(height: 22),
+      _primaryButton(
+        label: 'Brew now',
+        onPressed: _beginFreshBrew,
+        icon: Icons.coffee_outlined,
+      ),
+      const SizedBox(height: 22),
+      _inProgressCard(),
+      const SizedBox(height: 20),
+      Row(
+        children: [
+          Expanded(
+            child: Text('On your shelf', style: _displayStyle(context, 23)),
+          ),
+          TextButton(
+            onPressed: () => _go(BrewPage.beans),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFF526B57),
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(44, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('View all'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      _shelfFeatureCard(),
+      const SizedBox(height: 12),
+      _addBeansButton(),
+    ],
+  );
+
+  Widget _inProgressCard() => Material(
+    color: const Color(0xFFE8EDE3),
+    borderRadius: BorderRadius.circular(16),
+    child: InkWell(
+      onTap: () => _go(BrewPage.timer),
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'BREW IN PROGRESS',
+                    style: TextStyle(
+                      fontSize: 10,
+                      letterSpacing: 0.6,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF777268),
+                    ),
+                  ),
+                ),
+                Semantics(
+                  label: 'Brew paused',
+                  child: SvgPicture.asset(
+                    'assets/icons/pause.svg',
+                    width: 18,
+                    height: 18,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Halo Beriti · V60',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF302A25),
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Pour 2 of 3 · 142 / 300 g',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF777268),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: 8),
+                Text(
+                  '01:04',
+                  style: TextStyle(
+                    fontSize: 27,
+                    fontWeight: FontWeight.w400,
+                    color: Color(0xFF526B57),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 9),
+            Row(
+              children: [
+                const Text(
+                  'Resume brew',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF526B57),
+                  ),
+                ),
+                const Spacer(),
+                SvgPicture.asset(
+                  'assets/icons/arrow-right.svg',
+                  width: 16,
+                  height: 16,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     ),
-    const SizedBox(height: 28),
-    _sectionTitle(context, 'Recently brewed', 'Your last few cups'),
-    const SizedBox(height: 10),
-    ..._flow.journal.take(2).map(_compactJournalCard),
-  ]);
+  );
+
+  Widget _shelfFeatureCard() => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFFEFA),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: const Color(0xFFE3DED3)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                'assets/images/halo-beriti-coffee-bag.jpg',
+                width: 104,
+                height: 138,
+                fit: BoxFit.cover,
+                alignment: const Alignment(0.5, 0.54),
+                semanticLabel: 'Fieldwork Halo Beriti coffee bag',
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'FIELDWORK',
+                    style: TextStyle(
+                      fontSize: 9,
+                      letterSpacing: 1,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF777268),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    CoffeeBean.haloBeriti.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Lora',
+                      fontSize: 18,
+                      fontWeight: FontWeight.w400,
+                      color: Color(0xFF302A25),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  const Text(
+                    'Ethiopia · Washed',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: Color(0xFF777268)),
+                  ),
+                  const SizedBox(height: 2),
+                  const Text(
+                    '142 g remaining',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF777268)),
+                  ),
+                  const SizedBox(height: 7),
+                  _beanBadge('12 days off roast'),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        const Text(
+          'Printed notes: bergamot, peach, black tea',
+          style: TextStyle(fontSize: 11, color: Color(0xFF302A25)),
+        ),
+        const SizedBox(height: 10),
+        InkWell(
+          onTap: () => _go(BrewPage.beans),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                '2 recipes · Explore coffee',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF526B57),
+                ),
+              ),
+              const SizedBox(width: 4),
+              SvgPicture.asset(
+                'assets/icons/arrow-right.svg',
+                width: 14,
+                height: 14,
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _beanBadge(String label) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF3E9DC),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(
+        fontSize: 9,
+        fontWeight: FontWeight.w500,
+        color: Color(0xFFA0603A),
+      ),
+    ),
+  );
+
+  Widget _addBeansButton() => OutlinedButton(
+    onPressed: () => _go(BrewPage.beans),
+    style: OutlinedButton.styleFrom(
+      foregroundColor: const Color(0xFF526B57),
+      side: const BorderSide(color: Color(0xFFE3DED3)),
+      backgroundColor: const Color(0xFFFFFEFA),
+      minimumSize: const Size.fromHeight(52),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SvgPicture.asset('assets/icons/plus.svg', width: 17, height: 17),
+        const SizedBox(width: 7),
+        const Text('Add beans'),
+      ],
+    ),
+  );
 
   Widget _beansPage() => _page([
     Text('On your shelf', style: _displayStyle(context, 30)),
@@ -274,10 +611,7 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
     const SizedBox(height: 20),
     _beanCard(),
     const SizedBox(height: 14),
-    _outlinedButton(
-      label: 'Set up a brew',
-      onPressed: _beginFreshBrew,
-    ),
+    _outlinedButton(label: 'Set up a brew', onPressed: _beginFreshBrew),
     const SizedBox(height: 20),
     _quietCard(
       child: const Row(
@@ -285,7 +619,9 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
           Icon(Icons.eco_outlined),
           SizedBox(width: 12),
           Expanded(
-            child: Text('Washed lots can be delicate. Start with a gentle pour.'),
+            child: Text(
+              'Washed lots can be delicate. Start with a gentle pour.',
+            ),
           ),
         ],
       ),
@@ -299,14 +635,16 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 52,
-              height: 66,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE5D9C8),
-                borderRadius: BorderRadius.circular(14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                'assets/images/halo-beriti-coffee-bag.jpg',
+                width: 72,
+                height: 92,
+                fit: BoxFit.cover,
+                alignment: const Alignment(0.5, 0.54),
+                semanticLabel: 'Fieldwork Halo Beriti coffee bag',
               ),
-              child: const Icon(Icons.spa_outlined, size: 27),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -440,8 +778,7 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
                     const Icon(Icons.circle, size: 7),
                     const SizedBox(width: 10),
                     Expanded(child: Text(step.name)),
-                    if (step.waterGrams > 0)
-                      Text('+${step.waterGrams} g  ·  '),
+                    if (step.waterGrams > 0) Text('+${step.waterGrams} g  ·  '),
                     Text('${step.durationSeconds}s'),
                   ],
                 ),
@@ -461,9 +798,11 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
                 const Expanded(child: Text('Coffee dose')),
                 IconButton(
                   tooltip: 'Decrease coffee dose',
-                  onPressed: recipe.doseGrams > RecipeSuggestionInput.minDoseGrams
+                  onPressed:
+                      recipe.doseGrams > RecipeSuggestionInput.minDoseGrams
                       ? () => setState(
-                          () => _flow.editRecipe(doseGrams: recipe.doseGrams - 1),
+                          () =>
+                              _flow.editRecipe(doseGrams: recipe.doseGrams - 1),
                         )
                       : null,
                   icon: const Icon(Icons.remove_circle_outline),
@@ -471,9 +810,11 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
                 Text('${recipe.doseGrams} g'),
                 IconButton(
                   tooltip: 'Increase coffee dose',
-                  onPressed: recipe.doseGrams < RecipeSuggestionInput.maxDoseGrams
+                  onPressed:
+                      recipe.doseGrams < RecipeSuggestionInput.maxDoseGrams
                       ? () => setState(
-                          () => _flow.editRecipe(doseGrams: recipe.doseGrams + 1),
+                          () =>
+                              _flow.editRecipe(doseGrams: recipe.doseGrams + 1),
                         )
                       : null,
                   icon: const Icon(Icons.add_circle_outline),
@@ -558,10 +899,7 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
                   _outlinedButton(label: 'Resume', onPressed: _resumeTimer),
                 if (_timer.remainingSeconds == 0 &&
                     _timer.stepIndex < _flow.recipe.steps.length - 1)
-                  _outlinedButton(
-                    label: 'Next step',
-                    onPressed: _advanceTimer,
-                  ),
+                  _outlinedButton(label: 'Next step', onPressed: _advanceTimer),
                 if (_timer.stepIndex == _flow.recipe.steps.length - 1)
                   _outlinedButton(
                     label: 'Finish brew',
@@ -588,7 +926,9 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
             const SizedBox(height: 10),
             TextField(
               controller: _weightController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: false),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: false,
+              ),
               onChanged: (_) {
                 if (_weightError != null) {
                   setState(() => _weightError = null);
@@ -733,7 +1073,10 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
           ],
           if (entry.note.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(entry.note, style: const TextStyle(fontStyle: FontStyle.italic)),
+            Text(
+              entry.note,
+              style: const TextStyle(fontStyle: FontStyle.italic),
+            ),
           ],
         ],
       ),
@@ -769,11 +1112,11 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
 
   Widget _quietCard({required Widget child}) => Card(
     margin: EdgeInsets.zero,
-    color: const Color(0xFFFBF8F2),
+    color: const Color(0xFFFFFEFA),
     elevation: 0,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: Color(0xFFEAE3D8)),
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: Color(0xFFE3DED3)),
     ),
     child: Padding(padding: const EdgeInsets.all(18), child: child),
   );
@@ -783,13 +1126,23 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
     required VoidCallback? onPressed,
     required IconData icon,
   }) => SizedBox(
-    height: 54,
+    height: 52,
     child: FilledButton.icon(
       onPressed: onPressed,
-      icon: Icon(icon),
+      icon: label == 'Brew now'
+          ? SvgPicture.asset(
+              'assets/icons/coffee.svg',
+              width: 18,
+              height: 18,
+              colorFilter: const ColorFilter.mode(
+                Colors.white,
+                BlendMode.srcIn,
+              ),
+            )
+          : Icon(icon),
       label: Text(label),
       style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xFF526D55),
+        backgroundColor: const Color(0xFF526B57),
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
@@ -809,16 +1162,6 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
     ),
     child: Text(label),
   );
-
-  Widget _sectionTitle(BuildContext context, String title, String subtitle) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: _cardTitle(context)),
-          const SizedBox(height: 3),
-          Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-        ],
-      );
 
   Widget _metric(String label, String value) => SizedBox(
     width: 106,
@@ -842,19 +1185,18 @@ class _BrewExperienceScreenState extends State<BrewExperienceScreen>
   );
 
   TextStyle _displayStyle(BuildContext context, double size) => TextStyle(
-    fontFamily: 'Georgia',
+    fontFamily: 'Lora',
     fontSize: size,
     height: 1.15,
     fontWeight: FontWeight.w500,
     letterSpacing: -0.5,
-    color: const Color(0xFF332B24),
+    color: const Color(0xFF302A25),
   );
 
-  TextStyle? _cardTitle(BuildContext context) =>
-      Theme.of(context).textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: const Color(0xFF3A322B),
-      );
+  TextStyle? _cardTitle(BuildContext context) => Theme.of(context)
+      .textTheme
+      .titleMedium
+      ?.copyWith(fontWeight: FontWeight.w600, color: const Color(0xFF3A322B));
 
   String _methodName(BrewMethod method) => switch (method) {
     BrewMethod.v60 => 'V60',
