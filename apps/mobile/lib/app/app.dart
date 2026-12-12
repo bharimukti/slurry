@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../features/recipes/presentation/recipe_suggestion_screen.dart';
+import '../features/brew/presentation/brew_experience_screen.dart';
 
 class SlurryApp extends StatelessWidget {
   const SlurryApp({super.key});
@@ -9,7 +9,7 @@ class SlurryApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const canvas = Color(0xFFF6F1E8);
     const ink = Color(0xFF29251F);
-    const coffee = Color(0xFF754B32);
+    const green = Color(0xFF526D55);
 
     return MaterialApp(
       title: 'Slurry',
@@ -18,7 +18,7 @@ class SlurryApp extends StatelessWidget {
         useMaterial3: true,
         scaffoldBackgroundColor: canvas,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: coffee,
+          seedColor: green,
           brightness: Brightness.light,
           surface: canvas,
         ),
@@ -26,8 +26,20 @@ class SlurryApp extends StatelessWidget {
           bodyColor: ink,
           displayColor: ink,
         ),
+        appBarTheme: const AppBarTheme(
+          elevation: 0,
+          scrolledUnderElevation: 0,
+        ),
+        cardTheme: CardThemeData(
+          color: const Color(0xFFFBF8F2),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Color(0xFFEAE3D8)),
+          ),
+        ),
       ),
-      home: const RecipeSuggestionScreen(),
+      home: const BrewExperienceScreen(),
     );
   }
 }
